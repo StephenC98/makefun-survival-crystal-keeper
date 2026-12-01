@@ -30,14 +30,14 @@ function loadImage(url) {
 }
 
 /** The monster sheet washed in violet shadow: the same frames, worn by the Shadow Hunters. */
-function shadowSheet(img) {
+function shadowSheet(img, wash = 'rgba(46, 14, 78, 0.22)') {
   const canvas = document.createElement('canvas');
   canvas.width = FRAME * MONSTER_FRAMES;
   canvas.height = FRAME;
   const g = canvas.getContext('2d');
   g.drawImage(img, 0, 0);
   g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = 'rgba(46, 14, 78, 0.22)';
+  g.fillStyle = wash;
   g.fillRect(0, 0, canvas.width, canvas.height);
   return canvas;
 }
@@ -59,6 +59,7 @@ export async function loadArt() {
   const entries = await Promise.all(Object.entries(IMAGE_URLS).map(async ([k, url]) => [k, await loadImage(url)]));
   for (const [k, img] of entries) ART[k] = img;
   ART.hunter = shadowSheet(ART.monster);
+  ART.alpha = shadowSheet(ART.monster, 'rgba(70, 0, 24, 0.45)');
   ART.hunterFlash = flashSheet(ART.monster);
   ART.heroFlash = flashSheet(ART.hero);
   return ART;

@@ -1,7 +1,7 @@
-// Light and dark: dusk's warm tint, then night's darkness cut away in stepped pixel rings around the keeper,
+// Light and dark (drawn in world view units, inside the zoomed layer): dusk's warm tint, then night's darkness cut away in stepped pixel rings around the keeper,
 // campfires, crystal wards, crystals and wisps, with an additive glow on top.
 
-import { SCREEN_W, SCREEN_H, TILE, CAMPFIRE, WARD } from './config.js';
+import { VIEW_W as SCREEN_W, VIEW_H as SCREEN_H, TILE, CAMPFIRE, WARD } from './config.js';
 import { darkness, goldenHour } from './daynight.js';
 
 const LIGHT_SCALE = 2; // the darkness layer is half resolution, so its edges come out as chunky pixels
@@ -48,7 +48,7 @@ export function collectLights(game, cam, time) {
   const lights = [];
   const flicker = Math.sin(time * 13) * 4 + Math.sin(time * 7.3) * 3;
   const p = game.player;
-  lights.push({ x: p.x - cam.x, y: p.y - 20 - cam.y, radius: 120, color: '255,230,180', glow: 0.12 });
+  lights.push({ x: p.x - cam.x, y: p.y - 20 - cam.y, radius: 96, color: '255,230,180', glow: 0.12 });
   for (const s of game.world.structures) {
     const x = s.c * TILE + TILE / 2 - cam.x;
     const y = s.r * TILE + TILE / 2 - cam.y;

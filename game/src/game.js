@@ -1,7 +1,7 @@
 // The game's state and its flow: title, play, pause and game over; one update step that runs every system in
 // order, and one draw that layers the world, the light, the weather, the HUD and the screens.
 
-import { ITEMS, SCORE, SCREEN_W, SCREEN_H, REGION_W } from './config.js';
+import { ITEMS, SCORE, SCREEN_W, SCREEN_H, REGION_W, ZOOM, VIEW_W, ALPHA } from './config.js';
 import { createRng } from './rng.js';
 import { createWorld, updateNodes, START } from './world.js';
 import { createPlayer, updatePlayer } from './player.js';
@@ -9,7 +9,7 @@ import { createInventory, selectSlot } from './inventory.js';
 import { createClock, updateClock, isNight, darkness } from './daynight.js';
 import { createEffects, updateEffects } from './particles.js';
 import { createWeather, updateWeather, drawWeather } from './weather.js';
-import { updateSpawner, updateEnemies, spawnEnemy } from './enemies.js';
+import { updateSpawner, updateEnemies, spawnEnemy, spawnAt } from './enemies.js';
 import { rightClick, updateStructures } from './building.js';
 import { toast, updateToasts } from './messages.js';
 import { updateCamera, drawWorld, drawEyes } from './renderer.js';
@@ -53,6 +53,7 @@ function resetRun(game, seed) {
   game.stats = { score: 0, crystals: 0, kills: 0, built: 0, time: 0 };
   game.toasts = [];
   game.spawnTimer = 10;
+  game.hitStop = 0;
   game.overTime = 0;
   game.newBest = false;
   game.deathCause = '';
@@ -74,6 +75,12 @@ function onClockEvent(game, ev) {
     toast(game, 'NIGHT FALLS - THE SHADOW HUNTERS WAKE', '#ff8aa0', 4);
     playSound(game.audio, 'night');
     setMusic(game.audio, true, true);
+    if (game.clock.day >= ALPHA.firstDay) {
+      const count = Math.min(ALPHA.maxPerNight, game.clock.day - ALPHA.firstDay + 1);
+      for (let i = 0; i < count; i++) spawnAt(game, 'alpha');
+      toast(game, count > 1 ? `${count} SHADOW ALPHAS HUNT TONIGHT` : 'A SHADOW ALPHA HUNTS TONIGHT', '#ff5a6e', 5);
+      playSound(game.audio, 'growl');
+    }
   }
   if (ev === 'dawn') {
     game.stats.score += SCORE.perDay;
@@ -113,6 +120,11 @@ function updatePlay(game, dt) {
     selectSlot(game.inv, game.inv.selected + input.mouse.wheel);
     playSound(game.audio, 'click');
   }
+  // hit-stop: a few frames' freeze when a blow lands, so hits feel heavy
+  if (game.hitStop > 0) {
+    game.hitStop -= dt;
+    return;
+  }
   for (const ev of updateClock(game.clock, dt)) onClockEvent(game, ev);
   updatePlayer(game, dt);
   if (input.mouse.rightClicked) rightClick(game);
@@ -133,10 +145,10 @@ export function updateGame(game, dt) {
   if (input.pressed.has('m')) toggleMute(game.audio);
   if (game.mode === 'title') {
     game.titleTime += dt;
-    game.cam.x = 200 + ((Math.sin(game.titleTime * 0.05) + 1) / 2) * (REGION_W * 2.2 - SCREEN_W);
-    game.cam.y = 180 + Math.sin(game.titleTime * 0.08) * 120;
+    game.cam.x = 200 + ((Math.sin(game.titleTime * 0.05) + 1) / 2) * (REGION_W * 2.2 - VIEW_W);
+    game.cam.y = 240 + Math.sin(game.titleTime * 0.08) * 160;
     for (const e of game.enemies) e.anim += dt * 6;
-    updateWeather(game.weather, dt, { player: { x: game.cam.x + SCREEN_W / 2 } });
+    updateWeather(game.weather, dt, { player: { x: game.cam.x + VIEW_W / 2 } });
     if (input.pressed.has('enter') || input.pressed.has(' ') || (m.leftClicked && inside(START_BUTTON, m.x, m.y))) startRun(game);
   } else if (game.mode === 'play') {
     if (input.pressed.has('p') || input.pressed.has('escape')) {
@@ -161,9 +173,13 @@ export function updateGame(game, dt) {
 
 export function drawGame(ctx, game, time) {
   ctx.clearRect(0, 0, SCREEN_W, SCREEN_H);
+  // the world, its light and the hunters' eyes at 2x; weather, HUD and screens at 1x
+  ctx.save();
+  ctx.scale(ZOOM, ZOOM);
   const cam = drawWorld(ctx, game, time);
   drawLighting(ctx, game, cam, time);
   drawEyes(ctx, game, cam, darkness(game.clock.hour), time);
+  ctx.restore();
   drawWeather(ctx, game.weather);
   if (game.mode === 'title') {
     drawTitle(ctx, game, time);

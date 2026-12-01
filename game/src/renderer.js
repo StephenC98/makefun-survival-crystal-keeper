@@ -1,7 +1,7 @@
 // Draws the world in screen space: the camera, the stage background, every node, structure, creature and the
 // keeper sorted by depth, the build ghost and the harvest target marker.
 
-import { SCREEN_W, SCREEN_H, WORLD_W, WORLD_H, TILE, FRAME, BUILD_RANGE, CAMPFIRE, NODES } from './config.js';
+import { SCREEN_W, SCREEN_H, ZOOM, VIEW_W, VIEW_H, WORLD_W, WORLD_H, TILE, FRAME, BUILD_RANGE, CAMPFIRE, NODES } from './config.js';
 import { ART } from './assets.js';
 import { SPRITES } from './sprites.js';
 import { enemyFrame } from './enemies.js';
@@ -9,14 +9,16 @@ import { buildPreview } from './building.js';
 import { mouseWorld } from './player.js';
 import { objectAt } from './world.js';
 import { drawEffects } from './particles.js';
+import { drawText } from './font.js';
 
 export function updateCamera(game, dt, snap = false) {
   const p = game.player;
   const m = game.input.mouse;
-  const lookX = game.mode === 'play' ? (m.x - SCREEN_W / 2) * 0.18 : 0;
-  const lookY = game.mode === 'play' ? (m.y - SCREEN_H / 2) * 0.18 : 0;
-  const tx = Math.max(0, Math.min(WORLD_W - SCREEN_W, p.x + lookX - SCREEN_W / 2));
-  const ty = Math.max(0, Math.min(WORLD_H - SCREEN_H, p.y - 20 + lookY - SCREEN_H / 2));
+  // lean toward the cursor so the player can look ahead at what is coming
+  const lookX = game.mode === 'play' ? ((m.x - SCREEN_W / 2) / ZOOM) * 0.35 : 0;
+  const lookY = game.mode === 'play' ? ((m.y - SCREEN_H / 2) / ZOOM) * 0.35 : 0;
+  const tx = Math.max(0, Math.min(WORLD_W - VIEW_W, p.x + lookX - VIEW_W / 2));
+  const ty = Math.max(0, Math.min(WORLD_H - VIEW_H, p.y - 20 + lookY - VIEW_H / 2));
   const k = snap ? 1 : Math.min(1, dt * 6);
   game.cam.x += (tx - game.cam.x) * k;
   game.cam.y += (ty - game.cam.y) * k;
@@ -108,6 +110,28 @@ function drawEnemy(ctx, e, cam, time) {
   if (e.type === 'wisp') {
     const bob = Math.sin(time * 5 + e.anim) * 4;
     ctx.drawImage(SPRITES.wisp[enemyFrame(e)], Math.round(x - 12), Math.round(y - 34 + bob));
+  } else if (e.type === 'alpha') {
+    const pulse = 0.45 + Math.sin(time * 4) * 0.1;
+    ctx.fillStyle = `rgba(150, 10, 40, ${pulse.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(Math.round(x), Math.round(y - 3), 34, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const sheet = e.flash > 0 ? ART.hunterFlash : ART.alpha;
+    const size = FRAME * 2;
+    const frame = enemyFrame(e);
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y - size + 4));
+    if (e.facing < 0) ctx.scale(-1, 1);
+    ctx.drawImage(sheet, frame * FRAME, 0, FRAME, FRAME, -size / 2, 0, size, size);
+    ctx.restore();
+    if (e.burning) {
+      ctx.fillStyle = 'rgba(255,120,40,0.3)';
+      ctx.fillRect(Math.round(x - 18), Math.round(y - 80), 36, 74);
+    }
+    bar(ctx, x, y - 104, 60, e.hp / e.maxHp, '#ff3a5a');
+    drawText(ctx, 'SHADOW ALPHA', x, y - 114, { align: 'center', color: '#ffb3c0' });
+    ctx.globalAlpha = 1;
+    return;
   } else {
     ctx.fillStyle = 'rgba(40, 8, 60, 0.45)';
     ctx.beginPath();
@@ -176,20 +200,21 @@ function drawTargetMarker(ctx, game, cam) {
 export function drawEyes(ctx, game, cam, dark, time) {
   if (dark < 0.25) return;
   for (const e of game.enemies) {
-    if (e.type !== 'hunter') continue;
+    if (e.type === 'wisp') continue;
     const blink = Math.sin(time * 3 + e.anim * 2) > -0.95;
     if (!blink) continue;
-    const x = Math.round(e.x - cam.x + e.facing * 3);
-    const y = Math.round(e.y - cam.y - 37);
+    const k = e.type === 'alpha' ? 2 : 1;
+    const x = Math.round(e.x - cam.x + e.facing * 3 * k);
+    const y = Math.round(e.y - cam.y - (e.type === 'alpha' ? 74 : 37));
     ctx.globalAlpha = Math.min(1, dark * 1.3) * (1 - Math.min(1, e.fade / 1.2));
     ctx.fillStyle = 'rgba(255, 40, 60, 0.25)';
-    ctx.fillRect(x - 7, y - 3, 14, 8);
+    ctx.fillRect(x - 7 * k, y - 3 * k, 14 * k, 8 * k);
     ctx.fillStyle = '#ff3a4a';
-    ctx.fillRect(x - 4, y, 3, 2);
-    ctx.fillRect(x + 2, y, 3, 2);
+    ctx.fillRect(x - 4 * k, y, 3 * k, 2 * k);
+    ctx.fillRect(x + 2 * k, y, 3 * k, 2 * k);
     ctx.fillStyle = '#ffd0d0';
-    ctx.fillRect(x - 3, y, 1, 1);
-    ctx.fillRect(x + 3, y, 1, 1);
+    ctx.fillRect(x - 3 * k, y, k, k);
+    ctx.fillRect(x + 3 * k, y, k, k);
   }
   ctx.globalAlpha = 1;
 }
@@ -198,13 +223,13 @@ export function drawWorld(ctx, game, time) {
   const shake = game.fx.shake;
   const cam = { x: Math.round(game.cam.x + (Math.random() - 0.5) * shake), y: Math.round(game.cam.y + (Math.random() - 0.5) * shake) };
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(game.world.background, cam.x, cam.y, SCREEN_W, SCREEN_H, 0, 0, SCREEN_W, SCREEN_H);
+  ctx.drawImage(game.world.background, cam.x, cam.y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
 
   const list = [];
   const c0 = Math.max(0, Math.floor(cam.x / TILE) - 1);
-  const c1 = Math.min(game.world.cols - 1, Math.floor((cam.x + SCREEN_W) / TILE) + 1);
+  const c1 = Math.min(game.world.cols - 1, Math.floor((cam.x + VIEW_W) / TILE) + 1);
   const r0 = Math.max(0, Math.floor(cam.y / TILE) - 1);
-  const r1 = Math.min(game.world.rows - 1, Math.floor((cam.y + SCREEN_H) / TILE) + 2);
+  const r1 = Math.min(game.world.rows - 1, Math.floor((cam.y + VIEW_H) / TILE) + 2);
   const p = game.player;
   for (let r = r0; r <= r1; r++)
     for (let c = c0; c <= c1; c++) {

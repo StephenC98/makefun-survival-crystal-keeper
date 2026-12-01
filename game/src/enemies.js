@@ -1,7 +1,8 @@
 // The threats: Shadow Hunters (the monster sheet) and Shade Wisps. When they spawn (often at night, more in
 // the eastern regions), how they hunt, flee firelight, batter walls in their way and fall.
 
-import { ENEMIES, SPAWN, TILE, CAMPFIRE, WORLD_W, WORLD_H, MONSTER_FRAMES, REGIONS } from './config.js';
+import { ENEMIES, SPAWN, TILE, CAMPFIRE, WORLD_W, WORLD_H, MONSTER_FRAMES, REGIONS, HITSTOP } from './config.js';
+import { toast } from './messages.js';
 import { moveCircle, circleBlocker, regionIndexAt } from './world.js';
 import { darkness } from './daynight.js';
 import { hurtPlayer } from './player.js';
@@ -29,38 +30,53 @@ export function updateSpawner(game, dt) {
   if (game.spawnTimer > 0) return;
   game.spawnTimer = night ? SPAWN.nightInterval * game.rng.range(0.6, 1.3) : SPAWN.dayInterval * game.rng.range(0.7, 1.3);
   const cap = night ? nightCap(game) : SPAWN.dayCap + REGIONS[regionIndexAt(game.player.x)].danger;
-  if (game.enemies.length >= cap) return;
+  if (game.enemies.filter((e) => e.type !== 'alpha').length >= cap) return;
+  const type = night && game.rng.chance(0.3) ? 'wisp' : 'hunter';
+  if (spawnAt(game, type) && type === 'hunter' && game.rng.chance(0.5)) playSound(game.audio, 'growl');
+}
+
+/** Spawns one creature just out of sight, on open ground and away from firelight. Returns it, or null. */
+export function spawnAt(game, type) {
   const fires = litCampfires(game.world);
-  for (let tries = 0; tries < 12; tries++) {
+  const rad = ENEMIES[type].radius + 4;
+  for (let tries = 0; tries < 24; tries++) {
     const a = game.rng.range(0, Math.PI * 2);
     const d = game.rng.range(SPAWN.minDist, SPAWN.maxDist);
     const x = game.player.x + Math.cos(a) * d;
     const y = game.player.y + Math.sin(a) * d;
     if (x < 40 || y < 40 || x > WORLD_W - 40 || y > WORLD_H - 40) continue;
-    if (circleBlocker(game.world, x, y, 14)) continue;
+    if (circleBlocker(game.world, x, y, rad)) continue;
     if (fires.some((f) => Math.hypot(f.c * TILE + 16 - x, f.r * TILE + 16 - y) < CAMPFIRE.lightRadius + 40)) continue;
-    const type = night && game.rng.chance(0.3) ? 'wisp' : 'hunter';
-    spawnEnemy(game, type, x, y);
-    if (type === 'hunter' && game.rng.chance(0.5)) playSound(game.audio, 'growl');
-    return;
+    return spawnEnemy(game, type, x, y);
   }
+  return null;
 }
 
 export function damageEnemy(game, e, amount, fromX, fromY) {
   e.hp -= amount;
   e.flash = 0.1;
+  const big = e.type === 'alpha';
   const d = Math.hypot(e.x - fromX, e.y - fromY) || 1;
-  e.knock.x = ((e.x - fromX) / d) * 220;
-  e.knock.y = ((e.y - fromY) / d) * 220;
-  burst(game.fx, e.x, e.y - 20, e.type === 'wisp' ? '#c9b6ff' : '#7a2a8a', 7, 110, game.rng.next);
-  floatText(game.fx, e.x, e.y - 52, `${Math.round(amount)}`, '#ffe08a');
+  const push = big ? 70 : 220;
+  e.knock.x = ((e.x - fromX) / d) * push;
+  e.knock.y = ((e.y - fromY) / d) * push;
+  const bodyY = e.y - (big ? 44 : 20);
+  burst(game.fx, e.x, bodyY, e.type === 'wisp' ? '#c9b6ff' : '#7a2a8a', 7, 110, game.rng.next);
+  if (amount >= 1) {
+    floatText(game.fx, e.x, e.y - (big ? 100 : 52), `${Math.round(amount)}`, '#ffe08a');
+    game.hitStop = Math.max(game.hitStop ?? 0, HITSTOP.hit);
+    game.fx.shake = Math.max(game.fx.shake, 3);
+  }
   playSound(game.audio, 'hit');
   if (e.hp <= 0 && !e.dead) {
     e.dead = true;
     game.stats.kills++;
     game.stats.score += ENEMIES[e.type].score;
-    burst(game.fx, e.x, e.y - 20, '#2a1040', 18, 160, game.rng.next);
-    burst(game.fx, e.x, e.y - 20, '#c9b6ff', 8, 120, game.rng.next);
+    game.hitStop = Math.max(game.hitStop ?? 0, HITSTOP.kill);
+    game.fx.shake = Math.max(game.fx.shake, big ? 12 : 6);
+    burst(game.fx, e.x, bodyY, '#2a1040', big ? 40 : 18, 160, game.rng.next);
+    burst(game.fx, e.x, bodyY, '#c9b6ff', big ? 20 : 8, 120, game.rng.next);
+    if (big) toast(game, `SHADOW ALPHA SLAIN +${ENEMIES.alpha.score}`, '#ffd34d', 3.5);
     playSound(game.audio, 'vanish');
   }
 }
@@ -110,7 +126,7 @@ export function updateEnemies(game, dt) {
       if (fd < CAMPFIRE.scareRadius) e.burning = 1;
     }
     if (e.burning) {
-      e.hp -= CAMPFIRE.burnPerSecond * dt;
+      e.hp -= CAMPFIRE.burnPerSecond * (spec.burnResist ?? 1) * dt;
       if (game.rng.chance(dt * 10)) burst(game.fx, e.x, e.y - 16, '#ff8a2a', 2, 60, game.rng.next);
       if (e.hp <= 0 && !e.dead) damageEnemy(game, e, 0.01, e.x, e.y);
     }

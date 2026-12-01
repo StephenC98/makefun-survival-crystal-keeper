@@ -43,6 +43,11 @@ export function isNight(hour) {
   return darkness(hour) > 0.55;
 }
 
+/** Real seconds until the clock next reads `target` o'clock. */
+export function secondsUntil(hour, target) {
+  return (((target - hour + 24) % 24) / 24) * DAY_LENGTH;
+}
+
 export function formatClock(hour) {
   const h = Math.floor(hour);
   const m = Math.floor((hour - h) * 6) * 10;

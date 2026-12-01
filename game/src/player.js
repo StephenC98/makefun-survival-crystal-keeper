@@ -1,7 +1,7 @@
 // The Crystal Keeper: walking with WASD, health and hunger, healing by a campfire, and the blade swing that
 // strikes Shadow Hunters or harvests the node under the cursor.
 
-import { PLAYER, TILE, CAMPFIRE, HERO_FRAMES } from './config.js';
+import { PLAYER, TILE, CAMPFIRE, HERO_FRAMES, ZOOM } from './config.js';
 import { axis } from './input.js';
 import { moveCircle, START } from './world.js';
 import { blade } from './inventory.js';
@@ -30,7 +30,7 @@ export function createPlayer() {
 }
 
 export function mouseWorld(game) {
-  return { x: game.input.mouse.x + game.cam.x, y: game.input.mouse.y + game.cam.y };
+  return { x: game.input.mouse.x / ZOOM + game.cam.x, y: game.input.mouse.y / ZOOM + game.cam.y };
 }
 
 export function updatePlayer(game, dt) {

@@ -2,6 +2,10 @@
 
 export const SCREEN_W = 960;
 export const SCREEN_H = 600;
+// The world is drawn at 2x so the keeper and the creatures read at a glance; the HUD stays at 1x.
+export const ZOOM = 2;
+export const VIEW_W = SCREEN_W / ZOOM;
+export const VIEW_H = SCREEN_H / ZOOM;
 
 // The world is three fenced regions side by side, each one of the stage images drawn at 2x.
 export const STAGE_SCALE = 2;
@@ -78,7 +82,7 @@ export const CAMPFIRE = {
   stormDrain: 1.8,
 };
 
-export const WARD = { range: 170, zapDamage: 18, zapCooldown: 1.1, lightRadius: 104 };
+export const WARD = { range: 170, zapDamage: 18, zapCooldown: 1.1, lightRadius: 78 };
 
 export const BLADE_LEVELS = [
   { damage: 10, power: 1, label: 'WOODEN CLUB' },
@@ -89,7 +93,12 @@ export const BLADE_LEVELS = [
 export const ENEMIES = {
   hunter: { hp: 44, speed: 92, damage: 12, radius: 11, attackCooldown: 1.0, score: 20, reach: 26 },
   wisp: { hp: 14, speed: 124, damage: 6, radius: 7, attackCooldown: 0.8, score: 8, reach: 18 },
+  // the Shadow Alpha: a giant hunter that comes from the third night on, shrugs off firelight and breaks walls fast
+  alpha: { hp: 170, speed: 78, damage: 22, radius: 18, attackCooldown: 1.3, score: 100, reach: 30, burnResist: 0.35 },
 };
+
+export const ALPHA = { firstDay: 3, maxPerNight: 3 };
+export const HITSTOP = { hit: 0.05, kill: 0.09 };
 
 export const SPAWN = {
   nightInterval: 3.8,
@@ -98,8 +107,8 @@ export const SPAWN = {
   nightCapPerDay: 2,
   nightCapPerDanger: 2,
   dayCap: 1,
-  minDist: 520,
-  maxDist: 640,
+  minDist: 360,
+  maxDist: 460,
 };
 
 export const SCORE = { perDay: 150, perCrystal: 30, perSecond: 1 };

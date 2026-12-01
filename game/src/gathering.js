@@ -1,9 +1,11 @@
 // Harvesting: chopping trees, breaking rocks, picking berries and prying crystals loose, with their drops.
 
-import { TILE, NODES, PLAYER, SCORE } from './config.js';
+import { TILE, NODES, PLAYER, SCORE, ITEMS, ZOOM } from './config.js';
 import { objectAt, setObject } from './world.js';
 import { addItem, blade } from './inventory.js';
-import { burst, floatText } from './particles.js';
+import { burst, floatText, flyToSlot } from './particles.js';
+import { slotCenter } from './hud.js';
+import { SPRITES } from './sprites.js';
 import { playSound } from './audio.js';
 
 const CHIP_COLORS = { tree: '#b07a45', rock: '#a6a3ad', bush: '#d2304b', crystal: '#7dffb0' };
@@ -33,6 +35,9 @@ export function harvestAt(game, x, y) {
   const got = addItem(game.inv, spec.item, amount);
   if (got > 0) {
     floatText(game.fx, cx, cy - 34, `+${got} ${ITEM_NAMES[spec.item]}`, spec.item === 'crystal' ? '#7dffb0' : '#fff6d6');
+    const slot = ITEMS.findIndex((it) => it.id === spec.item);
+    const target = slotCenter(slot);
+    flyToSlot(game.fx, SPRITES.icons[spec.item], (cx - game.cam.x) * ZOOM, (cy - 10 - game.cam.y) * ZOOM, slot, target.x, target.y, got);
     playSound(game.audio, spec.item === 'crystal' ? 'gem' : 'pickup');
   } else {
     floatText(game.fx, cx, cy - 34, 'SATCHEL FULL', '#ffb3c0');

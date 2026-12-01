@@ -6,11 +6,11 @@
 
 **Crystal Keeper: Survival** is a top-down pixel survival game that runs offline in a desktop browser. Gather wood, stone, berries and crystals across three fenced lands (the Frostfield, the Ember Dunes and the Ashlands). Build walls, campfires and crystal wards, then hold out against the Shadow Hunters that come out at night.
 
-![Day camp](screenshots/1-day-camp.jpg)
+![Nightfall siege](screenshots/1-nightfall-siege.jpg)
 
-| Night siege | Dusk sandstorm | Ashlands dawn |
+| Day gathering | Shadow Alpha in a sandstorm | Ashlands dawn |
 | --- | --- | --- |
-| ![Night](screenshots/2-night-siege.jpg) | ![Storm](screenshots/3-dusk-sandstorm.jpg) | ![Dawn](screenshots/4-ashlands-dawn.jpg) |
+| ![Day](screenshots/2-day-gathering.jpg) | ![Alpha](screenshots/3-alpha-sandstorm.jpg) | ![Dawn](screenshots/4-ashlands-dawn.jpg) |
 
 ## How to play
 
@@ -27,6 +27,8 @@
 - **Day and night:** One day lasts 170 seconds. Dusk turns the light gold, then night falls. At night you can only see by the light around you, your fires and your wards.
 - **Campfires** heal you and burn any Shadow Hunter that steps into their light. They use up fuel, and they burn it faster during a storm.
 - **Shadow Hunters** come out in numbers at night. More of them spawn each day, and more spawn in the eastern lands. They break walls that block their way. **Shade Wisps** are fast and weak, and only come out at night.
+- **The Shadow Alpha** is a giant hunter. One arrives on the third night, and one more on each night after that, up to three. Firelight barely hurts it and it smashes walls quickly, so you need a crystal ward or a forged blade.
+- **The HUD** has a crafting panel listing what each slot builds and what it costs, and a countdown to nightfall or dawn. Gathered items fly into their satchel slot. Hits briefly freeze the action and shake the screen.
 - **Weather** depends on the land: snowstorms, sandstorms and falling ash.
 - **Score** comes from time survived, each dawn you live to see, crystals found and creatures slain. You lose when your health reaches 0. Starving drains health.
 

@@ -3,7 +3,14 @@
 import { drawText } from './font.js';
 
 export function createEffects() {
-  return { bits: [], texts: [], slashes: [], bolts: [], shake: 0 };
+  return { bits: [], texts: [], slashes: [], bolts: [], flyers: [], bump: [0, 0, 0, 0, 0], shake: 0 };
+}
+
+/** A picked-up item's icon flying in screen space from where it was gathered into its satchel slot. */
+export function flyToSlot(fx, icon, sx, sy, slot, tx, ty, count) {
+  for (let i = 0; i < Math.min(count, 4); i++) {
+    fx.flyers.push({ icon, sx: sx + i * 6, sy: sy - i * 4, tx, ty, slot, t: -i * 0.06, dur: 0.55 });
+  }
 }
 
 export function burst(fx, x, y, color, n = 8, speed = 90, rng = Math.random) {
@@ -44,7 +51,27 @@ export function updateEffects(fx, dt) {
   fx.slashes = fx.slashes.filter((s) => s.life > 0);
   for (const b of fx.bolts) b.life -= dt;
   fx.bolts = fx.bolts.filter((b) => b.life > 0);
+  for (const f of fx.flyers) {
+    f.t += dt;
+    if (f.t >= f.dur) fx.bump[f.slot] = 0.22;
+  }
+  fx.flyers = fx.flyers.filter((f) => f.t < f.dur);
+  fx.bump = fx.bump.map((b) => Math.max(0, b - dt));
   fx.shake = Math.max(0, fx.shake - dt * 30);
+}
+
+/** Draws the flying pickups on the HUD layer (screen space): an arc that speeds up into the slot. */
+export function drawFlyers(ctx, fx) {
+  for (const f of fx.flyers) {
+    if (f.t < 0) continue;
+    const k = f.t / f.dur;
+    const e = k * k;
+    const x = f.sx + (f.tx - f.sx) * e;
+    const y = f.sy + (f.ty - f.sy) * e - Math.sin(k * Math.PI) * 90;
+    const size = 32 - k * 8;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(f.icon, Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+  }
 }
 
 export function drawEffects(ctx, fx, cam) {
