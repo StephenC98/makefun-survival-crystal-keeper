@@ -1,0 +1,6 @@
+[
+  { "name": "1-day-camp.jpg", "query": "?shot=day&seed=20261130" },
+  { "name": "2-night-siege.jpg", "query": "?shot=night&seed=20261130" },
+  { "name": "3-dusk-sandstorm.jpg", "query": "?shot=storm&seed=20261130" },
+  { "name": "4-ashlands-dawn.jpg", "query": "?shot=dawn&seed=20261130" }
+]
