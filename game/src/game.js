@@ -93,7 +93,8 @@ function onClockEvent(game, ev) {
 function endRun(game) {
   game.mode = 'over';
   game.overTime = 0;
-  game.deathCause = game.player.hunger <= 0 ? 'YOU STARVED IN THE DARK' : 'THE SHADOW HUNTERS CAUGHT YOU';
+  const p = game.player;
+  game.deathCause = p.warmth <= 0 ? 'YOU FROZE BEFORE DAWN' : p.hunger <= 0 ? 'YOU STARVED IN THE DARK' : 'THE SHADOW HUNTERS CAUGHT YOU';
   const score = Math.floor(game.stats.score);
   if (score > game.best) {
     game.best = score;

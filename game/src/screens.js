@@ -67,7 +67,7 @@ export function drawTitle(ctx, game, time) {
     drawText(ctx, l[2], 500, y, { scale: 2, color: '#ffd34d' });
     drawText(ctx, l[3], 620, y, { scale: 2, color: '#fff6d6' });
   });
-  drawText(ctx, 'GATHER BY DAY. BUILD WALLS AND FIRES. SURVIVE THE NIGHT.', SCREEN_W / 2, 412, { scale: 2, align: 'center', color: '#b8a8c8' });
+  drawText(ctx, 'GATHER BY DAY. BUILD WALLS AND FIRES. STAY WARM THROUGH THE NIGHT.', SCREEN_W / 2, 412, { scale: 2, align: 'center', color: '#b8a8c8' });
   drawText(ctx, 'CRYSTALS LIE DEEPER EAST - SO DO MORE HUNTERS.', SCREEN_W / 2, 432, { scale: 2, align: 'center', color: '#b8a8c8' });
 
   const m = game.input.mouse;

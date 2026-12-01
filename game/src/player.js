@@ -1,9 +1,10 @@
 // The Crystal Keeper: walking with WASD, health and hunger, healing by a campfire, and the blade swing that
 // strikes Shadow Hunters or harvests the node under the cursor.
 
-import { PLAYER, TILE, CAMPFIRE, HERO_FRAMES, ZOOM } from './config.js';
+import { PLAYER, TILE, CAMPFIRE, HERO_FRAMES, ZOOM, WARMTH } from './config.js';
 import { axis } from './input.js';
-import { moveCircle, START } from './world.js';
+import { moveCircle, START, regionIndexAt } from './world.js';
+import { darkness } from './daynight.js';
 import { blade } from './inventory.js';
 import { damageEnemy } from './enemies.js';
 import { harvestAt } from './gathering.js';
@@ -24,7 +25,8 @@ export function createPlayer() {
     swingTimer: 0,
     invuln: 0,
     hurtFlash: 0,
-    warmth: 0,
+    warmth: PLAYER.maxWarmth,
+    byFire: false,
     dead: false,
   };
 }
@@ -48,15 +50,23 @@ export function updatePlayer(game, dt) {
     p.frame = 0;
   }
 
-  // hunger, starving and the campfire's warmth
+  // hunger and starving
   p.hunger = Math.max(0, p.hunger - PLAYER.hungerPerSecond * dt);
   if (p.hunger <= 0) hurtPlayer(game, PLAYER.starveDamage * dt, true);
-  p.warmth = 0;
+  // warmth: the night and storms take it, a campfire gives it back and heals
+  p.byFire = false;
   for (const fire of litCampfires(game.world)) {
     const d = Math.hypot(fire.c * TILE + TILE / 2 - p.x, fire.r * TILE + TILE / 2 - p.y);
-    if (d < CAMPFIRE.healRadius) p.warmth = 1;
+    if (d < CAMPFIRE.healRadius) p.byFire = true;
   }
-  if (p.warmth && p.hunger > 0) p.health = Math.min(PLAYER.maxHealth, p.health + CAMPFIRE.healPerSecond * dt);
+  if (p.byFire) {
+    p.warmth = Math.min(PLAYER.maxWarmth, p.warmth + WARMTH.firePerSecond * dt);
+    if (p.hunger > 0) p.health = Math.min(PLAYER.maxHealth, p.health + CAMPFIRE.healPerSecond * dt);
+  } else {
+    const chill = darkness(game.clock.hour) * WARMTH.nightChill * WARMTH.regionChill[regionIndexAt(p.x)] + (game.weather.storm ? WARMTH.stormChill : 0);
+    p.warmth = Math.max(0, Math.min(PLAYER.maxWarmth, p.warmth + (chill > 0.05 ? -chill : WARMTH.sunPerSecond) * dt));
+  }
+  if (p.warmth <= 0) hurtPlayer(game, WARMTH.freezeDamage * dt, true);
 
   p.swingTimer = Math.max(0, p.swingTimer - dt);
   p.invuln = Math.max(0, p.invuln - dt);

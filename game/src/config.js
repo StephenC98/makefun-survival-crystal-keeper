@@ -38,6 +38,7 @@ export const PLAYER = {
   radius: 9,
   maxHealth: 100,
   maxHunger: 100,
+  maxWarmth: 100,
   hungerPerSecond: 0.48,
   starveDamage: 3,
   reach: 62,
@@ -46,6 +47,16 @@ export const PLAYER = {
 };
 
 export const FOOD = { berryHunger: 22, berryHeal: 4 };
+
+// Warmth drains with the dark (fastest in the Frostfield) and in storms; a campfire restores it; at 0 you freeze.
+export const WARMTH = {
+  nightChill: 1.2,
+  regionChill: [1.5, 0.75, 1.0],
+  stormChill: 0.7,
+  sunPerSecond: 1.5,
+  firePerSecond: 9,
+  freezeDamage: 2.5,
+};
 
 export const NODES = {
   tree: { hp: 4, item: 'wood', amount: [2, 3], regrow: 75, sound: 'chop' },

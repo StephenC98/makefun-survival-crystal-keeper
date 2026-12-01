@@ -28,7 +28,8 @@
 - **Campfires** heal you and burn any Shadow Hunter that steps into their light. They use up fuel, and they burn it faster during a storm.
 - **Shadow Hunters** come out in numbers at night. More of them spawn each day, and more spawn in the eastern lands. They break walls that block their way. **Shade Wisps** are fast and weak, and only come out at night.
 - **The Shadow Alpha** is a giant hunter. One arrives on the third night, and one more on each night after that, up to three. Firelight barely hurts it and it smashes walls quickly, so you need a crystal ward or a forged blade.
-- **The HUD** has a crafting panel listing what each slot builds and what it costs, and a countdown to nightfall or dawn. Gathered items fly into their satchel slot. Hits briefly freeze the action and shake the screen.
+- **Warmth** is the third survival bar. It drains in the dark and during storms (fastest in the Frostfield) and comes back by a campfire or in the sun. At 0 you start to freeze. This makes wood a choice: burn it to stay warm, or build walls with it.
+- **The HUD** has a crafting panel listing what each slot builds and what it costs, a countdown to nightfall or dawn, and a minimap showing your camp, the crystals and every creature close enough to sense. Gathered items fly into their satchel slot. Hits briefly freeze the action and shake the screen.
 - **Weather** depends on the land: snowstorms, sandstorms and falling ash.
 - **Score** comes from time survived, each dawn you live to see, crystals found and creatures slain. You lose when your health reaches 0. Starving drains health.
 
@@ -43,7 +44,7 @@ node tools/capture.mjs   # re-takes the four screenshots in headless Chrome
 ## Layout
 
 - `game/index.html`: the page.
-- `game/src/`: one module per job. `world.js`, `player.js`, `enemies.js`, `building.js`, `gathering.js`, `inventory.js`, `daynight.js`, `lighting.js`, `weather.js`, `hud.js`, `screens.js`, `audio.js`, `sprites.js`, `renderer.js`, `game.js`, `main.js`.
+- `game/src/`: one module per job. `world.js`, `player.js`, `enemies.js`, `building.js`, `gathering.js`, `inventory.js`, `daynight.js`, `lighting.js`, `weather.js`, `hud.js`, `minimap.js`, `font.js`, `screens.js`, `audio.js`, `sprites.js`, `renderer.js`, `game.js`, `main.js`.
 - `game/assets/`: the hand-made sprite sheets (hero, monster, crystal), the three stage backgrounds and the sound effects. The trees, rocks, bushes, walls, campfires, wards, wisps and HUD icons are drawn by code in `sprites.js`. The music and the other sound effects are synthesized with Web Audio.
 
 MIT licensed.

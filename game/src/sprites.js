@@ -244,6 +244,14 @@ const ICON_PAINTERS = {
     px(6, 1, '#7fb85a');
     px(5, 2, TRUNK.dark);
   },
+  warmth: ({ disc, px }) => {
+    disc(5, 6, 3.2, '#e2462b');
+    disc(5, 6.5, 2.2, '#ff8a2a');
+    disc(5, 7, 1.2, '#ffd34d');
+    px(5, 1, '#e2462b');
+    px(4, 2, '#e2462b');
+    px(6, 2, '#ff8a2a');
+  },
   sun: ({ disc, px }) => {
     disc(5, 5, 2.6, '#ffd34d');
     for (const [x, y] of [[5, 0], [5, 9], [0, 5], [9, 5], [1, 1], [8, 1], [1, 8], [8, 8]]) px(x, y, '#ffb347');

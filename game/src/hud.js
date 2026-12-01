@@ -4,12 +4,13 @@
 
 import { SCREEN_W, SCREEN_H, ZOOM, PLAYER, ITEMS, BUILDS, FOOD, REGIONS } from './config.js';
 import { SPRITES } from './sprites.js';
-import { drawText } from './font.js';
+import { drawText, textWidth } from './font.js';
 import { formatClock, isNight, secondsUntil, darkness } from './daynight.js';
 import { blade, nextBlade, costText, canAfford } from './inventory.js';
 import { regionIndexAt } from './world.js';
 import { weatherName } from './weather.js';
 import { drawFlyers } from './particles.js';
+import { drawMinimap } from './minimap.js';
 
 const SLOT = 64;
 const SLOT_GAP = 8;
@@ -198,11 +199,14 @@ function countdown(game) {
 export function drawHud(ctx, game, cam, time) {
   const p = game.player;
   // health and hunger
-  panel(ctx, 12, 12, 316, 84);
+  panel(ctx, 12, 12, 316, 118);
   icon(ctx, SPRITES.icons.heart, 22, 22, 26);
   statBar(ctx, 58, 24, 258, p.health / PLAYER.maxHealth, p.health < 30 ? '#ff4a5a' : '#e8334f', '#4a1a26', 'HEALTH', `${Math.ceil(p.health)}`);
   icon(ctx, SPRITES.icons.food, 22, 58, 26);
   statBar(ctx, 58, 60, 258, p.hunger / PLAYER.maxHunger, p.hunger < 25 ? '#ffb347' : '#e88a2a', '#4a2c14', 'HUNGER', `${Math.ceil(p.hunger)}`);
+  icon(ctx, SPRITES.icons.warmth, 22, 92, 26);
+  statBar(ctx, 58, 94, 258, p.warmth / PLAYER.maxWarmth, p.warmth < 25 ? '#9fe0ff' : '#ffb347', '#1c2a44', 'WARMTH', `${Math.ceil(p.warmth)}`);
+  drawMinimap(ctx, game, 12, 146, time);
 
   // clock, countdown, score
   const night = isNight(game.clock.hour);
@@ -226,8 +230,9 @@ export function drawHud(ctx, game, cam, time) {
 
   // where you are and how you fare, bottom left
   const lines = [{ text: REGIONS[regionIndexAt(p.x)].name + (game.weather.storm ? ` - ${weatherName(game.weather)}` : ''), color: '#d8c8e8' }];
-  if (p.warmth) lines.push({ text: 'WARM BY THE FIRE +HP', color: '#ffcf6b' });
+  if (p.byFire) lines.push({ text: 'WARM BY THE FIRE +HP', color: '#ffcf6b' });
   if (p.hunger <= 0) lines.push({ text: 'STARVING! EAT BERRIES', color: '#ff6a6a' });
+  if (p.warmth <= 0) lines.push({ text: 'FREEZING! GET TO A FIRE', color: '#9fe0ff' });
   lines.forEach((l, i) => drawText(ctx, l.text, 16, SCREEN_H - 30 - (lines.length - 1 - i) * 20, { scale: 2, color: l.color }));
 
   drawThreatArrows(ctx, game, cam, time);
@@ -238,9 +243,21 @@ export function drawHud(ctx, game, cam, time) {
   // banners
   game.toasts.forEach((t, i) => {
     ctx.globalAlpha = Math.min(1, t.life / 0.5);
-    drawText(ctx, t.text, SCREEN_W / 2, 132 + i * 28, { scale: 3, align: 'center', color: t.color });
+    // big when it fits between the side panels, smaller when the message is long
+    const scale = textWidth(t.text, 3) <= 430 ? 3 : 2;
+    drawText(ctx, t.text, SCREEN_W / 2, 140 + i * 28, { scale, align: 'center', color: t.color });
   });
   ctx.globalAlpha = 1;
+
+  // frost creeping in at the edges when cold
+  if (p.warmth < 30) {
+    const a = 0.35 * (1 - p.warmth / 30);
+    const g = ctx.createRadialGradient(SCREEN_W / 2, SCREEN_H / 2, SCREEN_H * 0.45, SCREEN_W / 2, SCREEN_H / 2, SCREEN_W * 0.62);
+    g.addColorStop(0, 'rgba(160, 220, 255, 0)');
+    g.addColorStop(1, `rgba(190, 235, 255, ${a.toFixed(3)})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  }
 
   // a red edge when badly hurt
   if (p.health < 30) {
