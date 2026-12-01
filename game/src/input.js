@@ -2,6 +2,21 @@
 
 import { SCREEN_W, SCREEN_H } from './config.js';
 
+const CODES = {
+  KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyP: 'p', KeyM: 'm',
+  ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright',
+  Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5',
+  Numpad1: '1', Numpad2: '2', Numpad3: '3', Numpad4: '4', Numpad5: '5',
+  Enter: 'enter', NumpadEnter: 'enter', Space: ' ', Escape: 'escape',
+};
+
+/** The game's name for a key event, from its physical key; null for keys the game does not use. */
+function keyName(e) {
+  if (CODES[e.code]) return CODES[e.code];
+  if (!e.code && typeof e.key === 'string') return e.key.toLowerCase(); // synthetic events without a code
+  return null;
+}
+
 export function createInput(canvas) {
   const input = {
     held: new Set(),
@@ -16,15 +31,22 @@ export function createInput(canvas) {
     input.mouse.y = ((e.clientY - r.top) / r.height) * SCREEN_H;
   };
 
+  // Keys are read by their physical position (e.code), never by the character they type: a Vietnamese or other
+  // input method can change e.key between keydown and keyup, which would leave a movement key held forever.
   window.addEventListener('keydown', (e) => {
-    const k = e.key.toLowerCase();
+    const k = keyName(e);
+    if (!k) return;
     if (['w', 'a', 's', 'd', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
     if (!input.held.has(k)) input.pressed.add(k);
     input.held.add(k);
     input.anyGesture = true;
   });
-  window.addEventListener('keyup', (e) => input.held.delete(e.key.toLowerCase()));
+  window.addEventListener('keyup', (e) => {
+    const k = keyName(e);
+    if (k) input.held.delete(k);
+  });
   window.addEventListener('blur', () => input.held.clear());
+  document.addEventListener('visibilitychange', () => input.held.clear());
 
   canvas.addEventListener('mousemove', (e) => {
     toCanvas(e);

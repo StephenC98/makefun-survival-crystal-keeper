@@ -9,6 +9,7 @@ import { createAudio, unlockAudio, updateMusic } from './audio.js';
 import { createGame, updateGame, drawGame } from './game.js';
 import { setupShot } from './shots.js';
 import { drawText } from './font.js';
+import { buildCursors, updateCursor } from './cursor.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -28,6 +29,7 @@ async function boot() {
   drawText(ctx, 'LOADING...', SCREEN_W / 2, SCREEN_H / 2, { scale: 4, align: 'center' });
 
   buildSprites();
+  buildCursors();
   await loadArt();
   const input = createInput(canvas);
   const audio = createAudio();
@@ -44,19 +46,37 @@ async function boot() {
 
   let last = performance.now();
   let time = 0;
+  let failure = null;
   const frame = (now) => {
     const dt = Math.min(1 / 30, (now - last) / 1000);
     last = now;
-    if (!game.frozen) {
-      time += dt;
-      updateGame(game, dt);
+    // one bad frame must never freeze the game on its last picture: report it and keep the loop alive
+    try {
+      if (!game.frozen) {
+        time += dt;
+        updateGame(game, dt);
+      }
+      drawGame(ctx, game, game.frozen ? (game.frozenTime ?? time) : time);
+      updateCursor(canvas, game);
+      updateMusic(audio);
+      failure = null;
+    } catch (err) {
+      if (!failure) console.error(err);
+      failure = err;
+      showError(err);
     }
-    drawGame(ctx, game, game.frozen ? game.frozenTime : time);
-    updateMusic(audio);
     endInputFrame(input);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+}
+
+function showError(err) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = 'rgba(7, 6, 13, 0.85)';
+  ctx.fillRect(0, SCREEN_H / 2 - 40, SCREEN_W, 80);
+  drawText(ctx, 'SOMETHING WENT WRONG: ' + String(err.message || err).slice(0, 70), SCREEN_W / 2, SCREEN_H / 2 - 12, { scale: 2, align: 'center', color: '#ff8aa0' });
+  drawText(ctx, 'RELOAD THE PAGE TO TRY AGAIN', SCREEN_W / 2, SCREEN_H / 2 + 12, { scale: 2, align: 'center', color: '#b8a8c8' });
 }
 
 boot().catch((err) => {

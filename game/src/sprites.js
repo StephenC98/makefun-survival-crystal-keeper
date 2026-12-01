@@ -4,7 +4,7 @@
 
 const OUTLINE = '#1c1424';
 
-function makeSprite(w, h, paint, { scale = 2, outline = OUTLINE } = {}) {
+export function makeSprite(w, h, paint, { scale = 2, outline = OUTLINE } = {}) {
   const grid = new Array(w * h).fill(null);
   const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
   const api = {
