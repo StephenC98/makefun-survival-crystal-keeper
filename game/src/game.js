@@ -5,7 +5,7 @@ import { ITEMS, SCORE, SCREEN_W, SCREEN_H, REGION_W, ZOOM, VIEW_W, ALPHA } from 
 import { createRng } from './rng.js';
 import { createWorld, updateNodes, START } from './world.js';
 import { createPlayer, updatePlayer } from './player.js';
-import { createInventory, selectSlot } from './inventory.js';
+import { createInventory, selectSlot, BLADE_SLOT } from './inventory.js';
 import { createClock, updateClock, isNight, darkness } from './daynight.js';
 import { createEffects, updateEffects } from './particles.js';
 import { createWeather, updateWeather, drawWeather } from './weather.js';
@@ -113,7 +113,8 @@ function updatePlay(game, dt) {
   const input = game.input;
   for (let i = 0; i < ITEMS.length; i++) {
     if (input.pressed.has(String(i + 1))) {
-      selectSlot(game.inv, i);
+      // pressing the chosen slot again puts it away and takes the blade back in hand
+      selectSlot(game.inv, game.inv.selected === i && i !== BLADE_SLOT ? BLADE_SLOT : i);
       playSound(game.audio, 'click');
     }
   }

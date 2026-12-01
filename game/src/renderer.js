@@ -1,7 +1,7 @@
 // Draws the world in screen space: the camera, the stage background, every node, structure, creature and the
 // keeper sorted by depth, the build ghost and the harvest target marker.
 
-import { SCREEN_W, SCREEN_H, ZOOM, VIEW_W, VIEW_H, WORLD_W, WORLD_H, TILE, FRAME, BUILD_RANGE, CAMPFIRE, NODES } from './config.js';
+import { SCREEN_W, SCREEN_H, ZOOM, VIEW_W, VIEW_H, WORLD_W, WORLD_H, TILE, FRAME, CAMPFIRE, NODES } from './config.js';
 import { ART } from './assets.js';
 import { SPRITES } from './sprites.js';
 import { enemyFrame } from './enemies.js';
@@ -10,6 +10,7 @@ import { mouseWorld } from './player.js';
 import { objectAt } from './world.js';
 import { drawEffects } from './particles.js';
 import { drawText } from './font.js';
+import { cursorFor } from './cursor.js';
 
 export function updateCamera(game, dt, snap = false) {
   const p = game.player;
@@ -165,15 +166,11 @@ function drawPlayer(ctx, p, cam) {
 
 function drawBuildGhost(ctx, game, cam, time) {
   const preview = buildPreview(game);
-  if (!preview) return;
+  // only when a build slot is in hand, the spot is within reach, and the cursor is not on something to gather or hit
+  if (!preview || preview.reason === 'TOO FAR' || preview.reason === 'OUT OF BOUNDS') return;
+  if (cursorFor(game) !== 'arrow') return;
   const sx = preview.c * TILE - cam.x;
   const sy = preview.r * TILE - cam.y;
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-  ctx.setLineDash([4, 6]);
-  ctx.beginPath();
-  ctx.arc(game.player.x - cam.x, game.player.y - cam.y, BUILD_RANGE, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
   const pulse = 0.45 + Math.sin(time * 6) * 0.1;
   ctx.globalAlpha = pulse;
   drawObject(ctx, { type: preview.type, c: preview.c, r: preview.r, hp: 1, maxHp: 1, fuel: CAMPFIRE.fuelStart, flash: 0 }, sx, sy, time, false);

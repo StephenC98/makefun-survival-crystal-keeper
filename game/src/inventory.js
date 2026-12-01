@@ -2,8 +2,11 @@
 
 import { ITEMS, STACK_MAX, BLADE_LEVELS } from './config.js';
 
+export const BLADE_SLOT = ITEMS.findIndex((it) => it.id === 'blade');
+
 export function createInventory() {
-  return { counts: { wood: 0, stone: 0, berry: 0, crystal: 0 }, bladeLevel: 0, selected: 0 };
+  // the keeper starts with the blade in hand (slot 5): building begins only when a build slot is chosen
+  return { counts: { wood: 0, stone: 0, berry: 0, crystal: 0 }, bladeLevel: 0, selected: BLADE_SLOT };
 }
 
 /** Adds up to `n` of an item; returns how many fit. */
